@@ -1,9 +1,8 @@
 --[[
-    XELNOA DUEL - V21.6 CUSTOM FULL
-    - TACTICAL: 88-STUD SIDE / 9-STUD FORWARD
+    XELNOA DUEL
+    - TACTICAL: 88-STUD SIDE / 11-STUD FORWARD
     - RECOVERY: SPEED 29 RETURN
     - BOT AIM: AUTO-FOLLOW (59 SPEED)
-    - FEATURES: Auto Steal, Anti-Knockback, Auto Bat
 ]]
 
 local Players = game:GetService("Players")
@@ -22,7 +21,7 @@ for _, v in pairs(CoreGui:GetChildren()) do
 end
 
 local screenGui = Instance.new("ScreenGui")
-screenGui.Name = "XelnoaDuel_V21_6_Full"; screenGui.ResetOnSpawn = false
+screenGui.Name = "XelnoaDuel_Custom"; screenGui.ResetOnSpawn = false
 pcall(function() screenGui.Parent = CoreGui end)
 
 local rainbowElements = {}
@@ -60,7 +59,7 @@ meterBack.Size = UDim2.new(0, 30, 0, 160); meterBack.Position = UDim2.new(0.5, -
 local meterFill = Instance.new("Frame")
 meterFill.Size = UDim2.new(1, 0, 0, 0); meterFill.Position = UDim2.new(0, 0, 1, 0); meterFill.Parent = meterBack; addRainbow(meterFill); Instance.new("UICorner", meterFill)
 
--- --- ★ Tactical Logic (Modified) ---
+-- --- ★ Tactical Logic ---
 local tacticalConfig = { origin = nil, forward = nil, targetR = nil, targetL = nil, isMoving = false, currentTaskID = 0 }
 
 local function runTacticalCombo(targetPos)
@@ -85,17 +84,17 @@ local function runTacticalCombo(targetPos)
         root.AssemblyLinearVelocity = Vector3.new(tacticalConfig.forward.X * 59, root.AssemblyLinearVelocity.Y, tacticalConfig.forward.Z * 59)
     end
 
-    -- Phase 3: Retreat Backwards
+    -- Phase 3: Retreat Backwards (★修正: 5から7へ+2)
     local retreatStartPos = root.Position
     local retreatDir = -tacticalConfig.forward
     local t2 = tick()
-    while not shouldAbort() and (root.Position - retreatStartPos).Magnitude < 5 and (tick() - t2 < 0.4) do
+    while not shouldAbort() and (root.Position - retreatStartPos).Magnitude < 7 and (tick() - t2 < 0.4) do
         task.wait()
         root.AssemblyLinearVelocity = Vector3.new(retreatDir.X * 48, root.AssemblyLinearVelocity.Y, retreatDir.Z * 48)
     end
 
-    -- Phase 4: Return to Home (Speed 29)
-    local finalPos = tacticalConfig.origin + (tacticalConfig.forward * 9)
+    -- Phase 4: Return to Home (★修正: 前方11地点へ帰還)
+    local finalPos = tacticalConfig.origin + (tacticalConfig.forward * 11)
     while not shouldAbort() and (root.Position - finalPos).Magnitude > 2 do
         task.wait()
         local dir = (finalPos - root.Position).Unit
@@ -138,7 +137,7 @@ Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 12)
 local mainStroke = Instance.new("UIStroke"); mainStroke.Thickness = 3; mainStroke.Parent = mainFrame; addRainbow(mainStroke)
 
 local mainTitle = Instance.new("TextLabel")
-mainTitle.Size = UDim2.new(1, 0, 0, 50); mainTitle.BackgroundTransparency = 1; mainTitle.Text = "XELNOA DUEL V21.6 FULL"; mainTitle.Font = Enum.Font.GothamBold; mainTitle.TextSize = 18; mainTitle.Parent = mainFrame; addRainbow(mainTitle, true)
+mainTitle.Size = UDim2.new(1, 0, 0, 50); mainTitle.BackgroundTransparency = 1; mainTitle.Text = "XELNOA DUEL"; mainTitle.Font = Enum.Font.GothamBold; mainTitle.TextSize = 18; mainTitle.Parent = mainFrame; addRainbow(mainTitle, true)
 
 local featCount = 0
 local function createSwitch(name)
@@ -167,15 +166,17 @@ local function createSwitch(name)
                 local r = player.Character.HumanoidRootPart
                 tacticalConfig.origin = r.Position; tacticalConfig.forward = r.CFrame.LookVector
                 local s = r.CFrame.RightVector
-                tacticalConfig.targetR = tacticalConfig.origin + (tacticalConfig.forward * 9) + (s * 88)
-                tacticalConfig.targetL = tacticalConfig.origin + (tacticalConfig.forward * 9) + (s * -88)
-                beamR.Position = tacticalConfig.targetR; beamL.Position = tacticalConfig.targetL; beamHome.Position = tacticalConfig.origin + (tacticalConfig.forward * 9)
+                -- ★修正: 11スタッドに変更
+                tacticalConfig.targetR = tacticalConfig.origin + (tacticalConfig.forward * 11) + (s * 88)
+                tacticalConfig.targetL = tacticalConfig.origin + (tacticalConfig.forward * 11) + (s * -88)
+                beamR.Position = tacticalConfig.targetR; beamL.Position = tacticalConfig.targetL; beamHome.Position = tacticalConfig.origin + (tacticalConfig.forward * 11)
             end
         end
     end)
     return {getEnabled = function() return enabled end}
 end
 
+-- 以下、ループ等の処理は変更なし
 local speed = createSwitch("SPEED")
 local stealSpeed = createSwitch("STEAL SPEED")
 local autoSteal = createSwitch("AUTO STEAL")
@@ -189,7 +190,6 @@ local autoAim = createSwitch("AUTO AIM")
 local botAim = createSwitch("BOT AIM")
 local autoBat = createSwitch("AUTO BAT")
 
--- --- ★ Runtime Loops ---
 local currentPrompt = nil
 ProximityPromptService.PromptShown:Connect(function(p)
     local t = (p.ObjectText .. p.ActionText):lower()
@@ -244,7 +244,7 @@ RunService.Heartbeat:Connect(function()
     if not tacticalConfig.isMoving then
         local currentVel = 0
         if botAimActiveNow then
-            currentVel = 59 -- BOT AIM中は強制59速
+            currentVel = 59
         elseif moveDir.Magnitude > 0 then
             currentVel = speed.getEnabled() and 59 or (stealSpeed.getEnabled() and 29 or 0)
         end
